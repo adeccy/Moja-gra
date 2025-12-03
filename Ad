@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Korytarz Szkolny - Gra</title>
+<style>
+    body { font-family: Arial; background: #f0f0f0; text-align: center; margin: 0; padding: 0; }
+    #game { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px #333; }
+    button { margin: 5px; padding: 10px 20px; font-size: 16px; }
+    #status { margin: 10px 0; font-weight: bold; }
+    #log { margin-top: 10px; height: 200px; overflow-y: auto; border: 1px solid #ccc; padding: 5px; background: #eee; text-align:left; }
+</style>
+</head>
+<body>
+<div id="game">
+    <h1>Korytarz Szkolny</h1>
+    <div id="status"></div>
+    <div>
+        <button onclick="nextSala()">Idź dalej</button>
+        <button onclick="przeszukajSzafke()">Szafka</button>
+        <button onclick="walka()">Walka</button>
+    </div>
+    <div id="log"></div>
+</div>
+
+<script>
+class Gracz {
+    constructor() {
+        this.hp = 100;
+        this.exp = 0;
+        this.glod = 0;
+        this.przedmioty = [];
+        this.sala = 0;
+        this.dni = 1;
+    }
+
+    dodajExp(w) {
+        this.exp += w;
+        let glodZmniejszony = Math.floor(w/10)*5;
+        this.glod = Math.max(0,this.glod - glodZmniejszony);
+        log(`Zdobyto ${w} EXP! Głód zmniejszony o ${glodZmniejszony}.`);
+    }
+}
+
+class Sala {
+    constructor(nazwa, typ="normalna") {
+        this.nazwa = nazwa;
+        this.typ = typ;
+        this.szafki = ["Klucz","Detektor","Kanapka","Jabłko","Ciastko"].sort(()=>0.5-Math.random()).slice(0,Math.floor(Math.random()*3)+1);
+        this.sprzataczka = Math.random() < 0.3;
+    }
+}
+
+let sale = [
+    new Sala("Sala Matematyczna"),
+    new Sala("Biblioteka"),
+    new Sala("Sala WF"),
+    new Sala("Laboratorium Chemiczne"),
+    new Sala("Pokój Nauczycieli","pokoj_nauczycieli"),
+    new Sala("Łazienka","lazienka")
+];
+
+let gracz = new Gracz();
+
+function updateStatus() {
+    document.getElementById("status").innerHTML = 
+        `HP: ${gracz.hp} | EXP: ${gracz.exp} | Głód: ${gracz.glod} <br> 
+        Przedmioty: ${gracz.przedmioty.join(", ")} | Dni: ${gracz.dni} | Sala: ${sale[gracz.sala].nazwa}`;
+}
+
+function log(msg) {
+    let logDiv = document.getElementById("log");
+    logDiv.innerHTML += msg + "<br>";
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+function nextSala() {
+    gracz.sala++;
+    gracz.dni++;
+    gracz.glod += 5;
+
+    if(gracz.glod >=100) {
+        gracz.hp -= 10;
+        gracz.glod = 80;
+        log("Bardzo głodny! -10 HP");
+    }
+
+    if(gracz.sala >= sale.length) {
+        log("Gratulacje! Przeszedłeś wszystkie sale!");
+        updateStatus();
+        return;
+    }
+
+    let s = sale[gracz.sala];
+    let msg = `Wchodzisz do ${s.nazwa}.`;
+
+    if(gracz.dni%4==0) msg += " Kolega handlarz jest tutaj!";
+    if(s.sprzataczka && gracz.dni%2==0) {
+        gracz.hp -=20;
+        gracz.glod +=10;
+        msg += " Sprzątaczka Cię goni! -20 HP, +10 głodu";
+    }
+    if(s.typ=="lazienka") {
+        gracz.hp = Math.min(100,gracz.hp+10);
+        gracz.glod = Math.max(0,gracz.glod-15);
+        msg += " Odpoczywasz w łazience. +10 HP, -15 głodu";
+    }
+
+    log(msg);
+    updateStatus();
+}
+
+function przeszukajSzafke() {
+    let s = sale[gracz.sala];
+    if(s.szafki.length>0) {
+        let przedmiot = s.szafki.pop();
+        gracz.przedmioty.push(przedmiot);
+        if(["Kanapka","Jabłko","Ciastko"].includes(przedmiot)) {
+            gracz.glod = Math.max(0,gracz.glod-20);
+            log(`Znalazłeś ${przedmiot} i zmniejszyłeś głód o 20`);
+        } else {
+            gracz.dodajExp(10);
+            log(`Znalazłeś ${przedmiot}! +10 EXP`);
+        }
+    } else log("Brak szafek do przeszukania");
+    updateStatus();
+}
+
+function walka() {
+    if(Math.random()<0.5) {
+        gracz.dodajExp(10);
+        log("Pokonałeś wroga! +10 EXP");
+    } else {
+        gracz.hp -=20;
+        gracz.glod +=10;
+        log("Przegrałeś walkę! -20 HP, +10 głodu");
+    }
+    updateStatus();
+}
+
+updateStatus();
+log("Gra rozpoczęta! Powodzenia!");
+</script>
+</body>
+</html>
